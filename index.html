@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Team Generator</title>
+    <style>
+      :root {
+        --bg: #f5f9ff;
+        --accent: #4a90e2;
+        --accent-light: #a8c8ff;
+        --danger: #ff5a5f;
+        --text: #2b2b2b;
+        --card-bg: #ffffff;
+        --team-bg: #e3f2fd;
+      }
+
+      body {
+        font-family: "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        max-width: 700px;
+        margin: 40px auto;
+        padding: 20px;
+      }
+
+      h1 {
+        text-align: center;
+        color: var(--accent);
+        text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+      }
+
+      input,
+      button {
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        font-size: 15px;
+      }
+
+      input:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 5px var(--accent-light);
+      }
+
+      button {
+        background: var(--accent);
+        color: white;
+        border: none;
+        cursor: pointer;
+        transition: background 0.2s, transform 0.1s;
+      }
+
+      button:hover {
+        background: #3a7bd5;
+        transform: scale(1.03);
+      }
+
+      button:active {
+        transform: scale(0.98);
+      }
+
+      #addBtn {
+        background: linear-gradient(135deg, #4a90e2, #357abd);
+      }
+
+      ul {
+        list-style: none;
+        padding: 0;
+      }
+
+      li {
+        background: var(--card-bg);
+        margin: 5px 0;
+        padding: 8px 10px;
+        border-radius: 6px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .delete-btn {
+        background: var(--danger);
+        border: none;
+        color: white;
+        border-radius: 6px;
+        padding: 4px 8px;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+
+      .delete-btn:hover {
+        background: #e0474c;
+      }
+
+      label {
+        font-weight: 500;
+      }
+
+      #teams {
+        margin-top: 20px;
+      }
+
+      .team {
+        background: var(--team-bg);
+        border: 1px solid var(--accent-light);
+        margin-top: 10px;
+        padding: 10px;
+        border-radius: 10px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+      }
+
+      .team strong {
+        display: block;
+        margin-bottom: 5px;
+        color: var(--accent);
+      }
+
+      .container {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🎯 Team Generator</h1>
+
+      <div>
+        <input
+          type="text"
+          id="nameInput"
+          placeholder="Name TeilnehmerIn eingeben..."
+        />
+        <button id="addBtn">➕ Hinzufügen</button>
+      </div>
+
+      <h2>👥 TeilnehmerInnen</h2>
+      <ul id="participants"></ul>
+
+      <h2>⚙️ Teams bilden</h2>
+      <label
+        >Teamgröße:
+        <input type="number" id="teamSize" value="2" min="1" />
+      </label>
+      <button id="generateBtn">🎲 Teams generieren</button>
+
+      <div id="teams"></div>
+    </div>
+
+    <script>
+      const nameInput = document.getElementById("nameInput");
+      const addBtn = document.getElementById("addBtn");
+      const participantsList = document.getElementById("participants");
+      const teamSizeInput = document.getElementById("teamSize");
+      const generateBtn = document.getElementById("generateBtn");
+      const teamsContainer = document.getElementById("teams");
+
+      // Teilnehmer laden
+      let participants = JSON.parse(localStorage.getItem("participants")) || [];
+      renderParticipants();
+
+      // Teilnehmer hinzufügen
+      addBtn.addEventListener("click", () => {
+        const name = nameInput.value.trim();
+        if (name && !participants.includes(name)) {
+          participants.push(name);
+          nameInput.value = "";
+          saveParticipants();
+          renderParticipants();
+        }
+      });
+
+      // Teilnehmer anzeigen
+      function renderParticipants() {
+        participantsList.innerHTML = "";
+        participants.forEach((p, index) => {
+          const li = document.createElement("li");
+          li.textContent = p;
+
+          const delBtn = document.createElement("button");
+          delBtn.textContent = "✖";
+          delBtn.className = "delete-btn";
+          delBtn.onclick = () => {
+            participants.splice(index, 1);
+            saveParticipants();
+            renderParticipants();
+          };
+
+          li.appendChild(delBtn);
+          participantsList.appendChild(li);
+        });
+      }
+
+      // Teilnehmer speichern
+      function saveParticipants() {
+        localStorage.setItem("participants", JSON.stringify(participants));
+      }
+
+      // Teams generieren (Fisher-Yates)
+      generateBtn.addEventListener("click", () => {
+        const teamSize = parseInt(teamSizeInput.value);
+        if (teamSize < 1 || participants.length === 0) return;
+
+        const shuffled = [...participants];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+
+        const teams = [];
+        for (let i = 0; i < shuffled.length; i += teamSize) {
+          teams.push(shuffled.slice(i, i + teamSize));
+        }
+
+        renderTeams(teams);
+      });
+
+      function renderTeams(teams) {
+        teamsContainer.innerHTML = "";
+        teams.forEach((team, index) => {
+          const div = document.createElement("div");
+          div.className = "team";
+          div.innerHTML = `<strong>Team ${index + 1}</strong>${team.join(
+            ", "
+          )}`;
+          teamsContainer.appendChild(div);
+        });
+      }
+    </script>
+  </body>
+</html>
